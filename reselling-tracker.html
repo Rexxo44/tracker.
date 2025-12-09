@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Resell Profit Tracker</title>
+  <!-- Chart.js for graph -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #020617; /* very dark gray-blue */
+      color: #e5e7eb;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1100px;
+      background: #020617;
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      border: 1px solid #1f2937;
+    }
+
+    h1 {
+      margin-top: 0;
+      margin-bottom: 4px;
+      font-size: 24px;
+      color: #e5e7eb;
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      color: #9ca3af;
+      font-size: 14px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: #020617;
+      border-radius: 12px;
+      border: 1px solid #1f2937;
+      padding: 14px 16px;
+    }
+
+    .card h2 {
+      font-size: 14px;
+      margin: 0 0 8px;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .value {
+      font-size: 20px;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+
+    .value.positive {
+      color: #38bdf8; /* light blue for positive profit */
+    }
+
+    .value.negative {
+      color: #f97373; /* soft red */
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 13px;
+      color: #d1d5db;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    input[type="number"],
+    input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 14px;
+    }
+
+    input::placeholder {
+      color: #6b7280;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.05s ease, box-shadow 0.05s ease, background 0.1s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+      box-shadow: 0 0 0;
+    }
+
+    .btn-primary {
+      background: #2563eb; /* blue */
+      color: #e5e7eb;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+
+    .btn-secondary {
+      background: #020617;
+      color: #e5e7eb;
+      border: 1px solid #334155;
+    }
+
+    .btn-small {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    .history-title {
+      font-size: 14px;
+      margin: 16px 0 8px;
+      color: #9ca3af;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 8px 6px;
+      border-bottom: 1px solid #111827;
+    }
+
+    th {
+      text-align: left;
+      color: #9ca3af;
+      font-weight: 500;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    tr.income td {
+      color: #bfdbfe; /* pale blue */
+    }
+
+    tr.expense td {
+      color: #e5e7eb; /* keep readable */
+    }
+
+    .empty {
+      font-size: 13px;
+      color: #6b7280;
+      padding: 10px 0;
+    }
+
+    .calc-result {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #e5e7eb;
+    }
+
+    .calc-result span {
+      font-weight: 600;
+      color: #38bdf8; /* light blue accent */
+    }
+
+    .chart-wrapper {
+      margin-bottom: 20px;
+    }
+
+    #historyChart {
+      width: 100%;
+      max-height: 320px;
+      background: #020617;
+      border-radius: 10px;
+    }
+
+    .card-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .graph-caption {
+      margin: 0 0 8px;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    /* Basic calculator styles */
+    .basic-calc-display {
+      width: 100%;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 18px;
+      text-align: right;
+      margin-bottom: 10px;
+      min-height: 38px;
+      overflow: hidden;
+      word-wrap: break-word;
+    }
+
+    .basic-calc-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .basic-calc-buttons button {
+      border-radius: 8px;
+      padding: 10px 0;
+      border: 1px solid #334155;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .basic-calc-buttons button.op {
+      background: #020617;
+      border-color: #1d4ed8;
+      color: #bfdbfe;
+    }
+
+    .basic-calc-buttons button.equal {
+      background: #2563eb;
+      color: #e5e7eb;
+      grid-column: span 2;
+    }
+
+    .basic-calc-buttons button.clear {
+      background: #0f172a;
+      border-color: #f97373;
+      color: #fecaca;
+    }
+
+    @media (max-width: 600px) {
+      .app {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Resell Profit Tracker</h1>
+    <p class="subtitle">
+      Track total spent, total sales, profit, and see your history on a graph — plus quick profit & a normal calculator.
+    </p>
+
+    <!-- Summary -->
+    <div class="grid">
+      <div class="card">
+        <h2>Total Spent</h2>
+        <div class="value" id="totalSpent">$0.00</div>
+      </div>
+      <div class="card">
+        <h2>Total Sales</h2>
+        <div class="value" id="totalMade">$0.00</div>
+      </div>
+      <div class="card">
+        <h2>Profit / Loss</h2>
+        <div class="value" id="totalProfit">$0.00</div>
+      </div>
+      <div class="card">
+        <h2>Entries</h2>
+        <div class="value" id="entryCount">0</div>
+      </div>
+    </div>
+
+    <!-- Graph -->
+    <div class="card chart-wrapper">
+      <div class="card-header-row">
+        <h2>Timeline Graph (Purchases & Sales)</h2>
+        <button id="graphToggle" class="btn-secondary btn-small">⇄ Zigzag view</button>
+      </div>
+      <p class="graph-caption" id="graphCaption">
+        Smooth view – good for seeing the overall trend.
+      </p>
+      <canvas id="historyChart"></canvas>
+    </div>
+
+    <!-- Forms + Calculators -->
+    <div class="grid">
+      <div class="card">
+        <h2>Add Purchase (Money You Spent)</h2>
+        <form id="expenseForm">
+          <label>
+            Label (optional)
+            <input type="text" id="expenseLabel" placeholder="e.g. Shoe lot, thrift haul" />
+          </label>
+          <label>
+            Amount spent ($)
+            <input type="number" id="expenseAmount" step="0.01" min="0" placeholder="e.g. 100" required />
+          </label>
+          <button type="submit" class="btn-primary">Add Purchase</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Add Sale (Money You Made)</h2>
+        <form id="incomeForm">
+          <label>
+            Label (optional)
+            <input type="text" id="incomeLabel" placeholder="e.g. Sold Jordans" />
+          </label>
+          <label>
+            Amount received ($)
+            <input type="number" id="incomeAmount" step="0.01" min="0" placeholder="e.g. 160" required />
+          </label>
+          <button type="submit" class="btn-primary">Add Sale</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Quick Profit Calculator</h2>
+        <form id="calcForm">
+          <label>
+            Buy price per item ($)
+            <input type="number" id="calcBuy" step="0.01" min="0" placeholder="e.g. 40" />
+          </label>
+          <label>
+            Sell price per item ($)
+            <input type="number" id="calcSell" step="0.01" min="0" placeholder="e.g. 65" />
+          </label>
+          <label>
+            Quantity
+            <input type="number" id="calcQty" step="1" min="1" placeholder="e.g. 3" />
+          </label>
+          <button type="submit" class="btn-primary">Calculate</button>
+        </form>
+        <div class="calc-result" id="calcResult">
+          Enter values and hit "Calculate" to see profit.
+        </div>
+      </div>
+
+      <!-- BASIC NORMAL CALCULATOR -->
+      <div class="card">
+        <h2>Calculator</h2>
+        <div id="basicCalcDisplay" class="basic-calc-display">0</div>
+        <div class="basic-calc-buttons">
+          <button type="button" class="basic-calc-btn clear" data-action="clear">C</button>
+          <button type="button" class="basic-calc-btn" data-action="back">⌫</button>
+          <button type="button" class="basic-calc-btn op" data-value="/">÷</button>
+          <button type="button" class="basic-calc-btn op" data-value="*">×</button>
+
+          <button type="button" class="basic-calc-btn" data-value="7">7</button>
+          <button type="button" class="basic-calc-btn" data-value="8">8</button>
+          <button type="button" class="basic-calc-btn" data-value="9">9</button>
+          <button type="button" class="basic-calc-btn op" data-value="-">−</button>
+
+          <button type="button" class="basic-calc-btn" data-value="4">4</button>
+          <button type="button" class="basic-calc-btn" data-value="5">5</button>
+          <button type="button" class="basic-calc-btn" data-value="6">6</button>
+          <button type="button" class="basic-calc-btn op" data-value="+">+</button>
+
+          <button type="button" class="basic-calc-btn" data-value="1">1</button>
+          <button type="button" class="basic-calc-btn" data-value="2">2</button>
+          <button type="button" class="basic-calc-btn" data-value="3">3</button>
+          <button type="button" class="basic-calc-btn" data-value=".">.</button>
+
+          <button type="button" class="basic-calc-btn" data-value="0">0</button>
+          <button type="button" class="basic-calc-btn equal" data-action="equals">=</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- History table -->
+    <div class="history-title">
+      <span>History</span>
+      <button id="clearBtn" class="btn-secondary">Clear All Data</button>
+    </div>
+
+    <div id="historyContainer"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "resellProfitTracker_v5"; // keep this the same so data stays
+
+    const state = {
+      entries: [] // {id, type: "income"|"expense", label, amount, date}
+    };
+
+    let historyChart = null;
+
+    // BASIC CALCULATOR STATE
+    let basicCalcExpression = "0";
+
+    // For chart tooltips
+    let entryLabels = [];
+
+    function updateBasicCalcDisplay() {
+      const display = document.getElementById("basicCalcDisplay");
+      display.textContent = basicCalcExpression;
+    }
+
+    function handleBasicCalcInput(btn) {
+      const action = btn.dataset.action;
+      const value = btn.dataset.value;
+
+      if (action === "clear") {
+        basicCalcExpression = "0";
+        updateBasicCalcDisplay();
+        return;
+      }
+
+      if (action === "back") {
+        if (basicCalcExpression.length <= 1) {
+          basicCalcExpression = "0";
+        } else {
+          basicCalcExpression = basicCalcExpression.slice(0, -1);
+        }
+        updateBasicCalcDisplay();
+        return;
+      }
+
+      if (action === "equals") {
+        try {
+          const result = eval(basicCalcExpression);
+          basicCalcExpression = String(result);
+        } catch (e) {
+          basicCalcExpression = "Error";
+          setTimeout(() => {
+            basicCalcExpression = "0";
+            updateBasicCalcDisplay();
+          }, 800);
+        }
+        updateBasicCalcDisplay();
+        return;
+      }
+
+      if (basicCalcExpression === "0" && value !== "." && !["+", "-", "*", "/"].includes(value)) {
+        basicCalcExpression = value;
+      } else {
+        basicCalcExpression += value;
+      }
+      updateBasicCalcDisplay();
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed.entries)) {
+            state.entries = parsed.entries;
+          }
+        }
+      } catch (e) {
+        console.error("Error loading saved data", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error("Error saving data", e);
+      }
+    }
+
+    function formatMoney(value) {
+      return "$" + value.toFixed(2);
+    }
+
+    // graphMode: "smooth" or "zigzag"
+    let graphMode = "smooth";
+
+    function buildChart() {
+      const ctx = document.getElementById("historyChart");
+      if (!ctx) return;
+
+      const sorted = state.entries
+        .slice()
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      const labels = [];
+      const incomeData = [];
+      const expenseData = [];
+      entryLabels = [];
+
+      sorted.forEach((entry) => {
+        const dateText = new Date(entry.date).toLocaleString();
+        labels.push(dateText);
+        entryLabels.push(entry.label || "");
+
+        if (entry.type === "income") {
+          incomeData.push(entry.amount);
+          expenseData.push(null);
+        } else {
+          incomeData.push(null);
+          expenseData.push(entry.amount);
+        }
+      });
+
+      const smooth = graphMode === "smooth";
+
+      const data = {
+        labels,
+        datasets: [
+          {
+            label: "Sales",
+            data: incomeData,
+            borderColor: "#38bdf8",          // light blue line
+            backgroundColor: "rgba(56,189,248,0.12)",
+            borderWidth: 2,
+            tension: smooth ? 0.25 : 0,
+            borderDash: smooth ? [] : [4, 2],
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: "#38bdf8",
+            pointBorderColor: "#38bdf8",
+            spanGaps: true
+          },
+          {
+            label: "Purchases",
+            data: expenseData,
+            borderColor: "#1d4ed8",          // darker blue
+            backgroundColor: "rgba(37,99,235,0.12)",
+            borderWidth: 2,
+            tension: smooth ? 0.25 : 0,
+            borderDash: smooth ? [] : [4, 2],
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: "#1d4ed8",
+            pointBorderColor: "#1d4ed8",
+            spanGaps: true
+          }
+        ]
+      };
+
+      const options = {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          y: {
+            min: 0,
+            ticks: {
+              callback: (value) => "$" + value,
+              color: "#9ca3af"
+            },
+            grid: {
+              color: "#111827"
+            }
+          },
+          x: {
+            ticks: {
+              color: "#9ca3af",
+              maxRotation: 25,
+              minRotation: 0
+            },
+            grid: {
+              color: "#020617"
+            }
+          }
+        },
+        plugins: {
+          tooltip: {
+            callbacks: {
+              beforeLabel: function (context) {
+                const labelText = entryLabels[context.dataIndex];
+                return labelText ? `Label: ${labelText}` : "";
+              },
+              label: function (context) {
+                const lineLabel = context.dataset.label || "";
+                const value = context.parsed.y || 0;
+                return `${lineLabel}: ${formatMoney(value)}`;
+              },
+              afterLabel: function (context) {
+                const date = context.label;
+                return "Logged: " + date;
+              }
+            }
+          },
+          legend: {
+            labels: {
+              color: "#e5e7eb"
+            }
+          }
+        }
+      };
+
+      if (historyChart) {
+        historyChart.data = data;
+        historyChart.options = options;
+        historyChart.update();
+      } else {
+        historyChart = new Chart(ctx, {
+          type: "line",
+          data,
+          options
+        });
+      }
+    }
+
+    function render() {
+      const totalSpentEl = document.getElementById("totalSpent");
+      const totalMadeEl = document.getElementById("totalMade");
+      const totalProfitEl = document.getElementById("totalProfit");
+      const entryCountEl = document.getElementById("entryCount");
+      const historyContainer = document.getElementById("historyContainer");
+
+      let totalSpent = 0;
+      let totalMade = 0;
+
+      state.entries.forEach((entry) => {
+        if (entry.type === "expense") {
+          totalSpent += entry.amount;
+        } else if (entry.type === "income") {
+          totalMade += entry.amount;
+        }
+      });
+
+      const profit = totalMade - totalSpent;
+
+      totalSpentEl.textContent = formatMoney(totalSpent);
+      totalMadeEl.textContent = formatMoney(totalMade);
+      totalProfitEl.textContent = formatMoney(profit);
+      totalProfitEl.classList.remove("positive", "negative");
+      if (profit > 0) totalProfitEl.classList.add("positive");
+      if (profit < 0) totalProfitEl.classList.add("negative");
+
+      entryCountEl.textContent = state.entries.length.toString();
+
+      if (state.entries.length === 0) {
+        historyContainer.innerHTML =
+          '<div class="empty">No entries yet. Add a purchase or sale to get started.</div>';
+        buildChart();
+        return;
+      }
+
+      let tableHtml = `
+        <table>
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Label</th>
+              <th>Amount</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      state.entries
+        .slice()
+        .reverse()
+        .forEach((entry) => {
+          const date = new Date(entry.date);
+          const typeLabel = entry.type === "income" ? "Sale" : "Purchase";
+          const rowClass = entry.type === "income" ? "income" : "expense";
+
+          tableHtml += `
+            <tr class="${rowClass}">
+              <td>${typeLabel}</td>
+              <td>${entry.label || "-"}</td>
+              <td>${formatMoney(entry.amount)}</td>
+              <td>${date.toLocaleString()}</td>
+            </tr>
+          `;
+        });
+
+      tableHtml += "</tbody></table>";
+      historyContainer.innerHTML = tableHtml;
+
+      buildChart();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      render();
+      updateBasicCalcDisplay();
+
+      const expenseForm = document.getElementById("expenseForm");
+      const incomeForm = document.getElementById("incomeForm");
+      const clearBtn = document.getElementById("clearBtn");
+      const calcForm = document.getElementById("calcForm");
+      const calcResult = document.getElementById("calcResult");
+      const graphToggle = document.getElementById("graphToggle");
+      const graphCaption = document.getElementById("graphCaption");
+
+      expenseForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const label = document.getElementById("expenseLabel").value.trim();
+        const amountInput = document.getElementById("expenseAmount");
+        const raw = amountInput.value;
+        const amount = parseFloat(raw);
+
+        if (isNaN(amount) || amount <= 0) {
+          alert("Please enter an amount greater than 0 for your purchase.");
+          return;
+        }
+
+        state.entries.push({
+          id: Date.now() + "_expense",
+          type: "expense",
+          label,
+          amount,
+          date: new Date().toISOString()
+        });
+        saveState();
+        render();
+        expenseForm.reset();
+      });
+
+      incomeForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const label = document.getElementById("incomeLabel").value.trim();
+        const amountInput = document.getElementById("incomeAmount");
+        const raw = amountInput.value;
+        const amount = parseFloat(raw);
+
+        if (isNaN(amount) || amount <= 0) {
+          alert("Please enter an amount greater than 0 for your sale.");
+          return;
+        }
+
+        state.entries.push({
+          id: Date.now() + "_income",
+          type: "income",
+          label,
+          amount,
+          date: new Date().toISOString()
+        });
+        saveState();
+        render();
+        incomeForm.reset();
+      });
+
+      clearBtn.addEventListener("click", () => {
+        if (confirm("Clear ALL data? This cannot be undone.")) {
+          state.entries = [];
+          saveState();
+          render();
+        }
+      });
+
+      // Quick Profit Calculator
+      calcForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const buy = parseFloat(document.getElementById("calcBuy").value);
+        const sell = parseFloat(document.getElementById("calcSell").value);
+        const qtyRaw = document.getElementById("calcQty").value;
+        const qty = qtyRaw === "" ? 1 : parseInt(qtyRaw, 10);
+
+        if (isNaN(buy) || isNaN(sell) || isNaN(qty) || qty <= 0) {
+          calcResult.textContent =
+            "Please fill in buy price, sell price, and quantity.";
+          return;
+        }
+
+        const profitPerItem = sell - buy;
+        const totalProfit = profitPerItem * qty;
+
+        calcResult.innerHTML = `
+          Profit per item: <span>${formatMoney(profitPerItem)}</span><br />
+          Total profit (${qty} item${qty !== 1 ? "s" : ""}): <span>${formatMoney(
+          totalProfit
+        )}</span>
+        `;
+      });
+
+      // BASIC CALCULATOR BUTTONS
+      document
+        .querySelectorAll(".basic-calc-btn")
+        .forEach((btn) =>
+          btn.addEventListener("click", () => handleBasicCalcInput(btn))
+        );
+
+      // GRAPH MODE TOGGLE
+      graphToggle.addEventListener("click", () => {
+        if (graphMode === "smooth") {
+          graphMode = "zigzag";
+          graphToggle.textContent = "⇄ Smooth view";
+          graphCaption.textContent =
+            "Zigzag view – dashed lines and sharp angles with dots for each entry.";
+        } else {
+          graphMode = "smooth";
+          graphToggle.textContent = "⇄ Zigzag view";
+          graphCaption.textContent =
+            "Smooth view – good for seeing the overall trend.";
+        }
+        buildChart();
+      });
+    });
+  </script>
+</body>
+</html>
